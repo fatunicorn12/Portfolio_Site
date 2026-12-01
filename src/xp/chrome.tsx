@@ -111,7 +111,10 @@ export function ExplorerShell({
   taskPane,
   status,
   onToggleView,
+  contentRef,
   onContentPointerDown,
+  onContentKeyDown,
+  contentOverlay,
   children,
 }: {
   address: string;
@@ -119,7 +122,13 @@ export function ExplorerShell({
   taskPane: React.ReactNode;
   status: string;
   onToggleView?: () => void;
+  /** The scrolling, positioned content area (e.g. for drag-to-select). */
+  contentRef?: React.Ref<HTMLDivElement>;
   onContentPointerDown?: (e: React.PointerEvent<HTMLDivElement>) => void;
+  /** Keyboard shortcuts for the content area; also makes it focusable. */
+  onContentKeyDown?: (e: React.KeyboardEvent<HTMLDivElement>) => void;
+  /** Drawn inside the content area after the items, e.g. <MarqueeBox>. */
+  contentOverlay?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -149,8 +158,15 @@ export function ExplorerShell({
       </div>
       <div className="xp-explorer__main">
         <div className="xp-taskpane">{taskPane}</div>
-        <div className="xp-explorer__content" onPointerDown={onContentPointerDown}>
+        <div
+          ref={contentRef}
+          className="xp-explorer__content"
+          tabIndex={onContentKeyDown ? -1 : undefined}
+          onPointerDown={onContentPointerDown}
+          onKeyDown={onContentKeyDown}
+        >
           {children}
+          {contentOverlay}
         </div>
       </div>
       <div className="xp-statusbar">
@@ -163,26 +179,31 @@ export function ExplorerShell({
 /**
  * XP selection behaviour for icons: a mouse click selects and a double
  * click opens; on touch screens a single tap opens.
+ *
+ * `select` gets the click event so callers can read the modifier keys
+ * (see modifiersOf in selection.tsx). Enter on a focused icon opens it,
+ * unless `enterOpens` is false because the container handles Enter itself
+ * (e.g. to open every selected item).
  */
-export function useIconActivation() {
+export function useIconActivation({ enterOpens = true }: { enterOpens?: boolean } = {}) {
   const pointerKind = useRef('mouse');
   return useCallback(
-    (select: () => void, open: () => void) => ({
+    (select: (e: React.MouseEvent) => void, open: () => void) => ({
       onPointerDown: (e: React.PointerEvent) => {
         pointerKind.current = e.pointerType;
       },
       onClick: (e: React.MouseEvent) => {
         e.stopPropagation();
-        select();
+        select(e);
         if (pointerKind.current === 'touch') open();
       },
       onDoubleClick: () => {
         if (pointerKind.current !== 'touch') open();
       },
       onKeyDown: (e: React.KeyboardEvent) => {
-        if (e.key === 'Enter') open();
+        if (enterOpens && e.key === 'Enter') open();
       },
     }),
-    [],
+    [enterOpens],
   );
 }

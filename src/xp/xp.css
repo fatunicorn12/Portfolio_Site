@@ -804,12 +804,16 @@ html.xp-mode body {
   font-weight: bold;
 }
 
+/* Positioned so the drag-to-select rectangle is drawn in (and scrolls
+   with) the content; focusable for Ctrl+A / Enter, without a focus ring. */
 .xp-explorer__content {
+  position: relative;
   flex: 1;
   min-width: 0;
   overflow: auto;
   padding: 10px 14px 14px;
   background: #fff;
+  outline: none;
 }
 
 .xp-group-head {
@@ -907,6 +911,27 @@ html.xp-mode body {
 
 .xp-iconview-item.is-selected .xp-tile__name {
   color: #fff;
+}
+
+/* In an inactive window XP keeps the selection visible, but in the grey
+   3D-face colour with black text and untinted icons. */
+.xp-window.is-inactive .xp-tile.is-selected .xp-tile__text,
+.xp-window.is-inactive .xp-iconview-item.is-selected .xp-tile__text {
+  background: #ece9d8;
+}
+
+.xp-window.is-inactive .xp-tile.is-selected .xp-tile__name,
+.xp-window.is-inactive .xp-iconview-item.is-selected .xp-tile__name {
+  color: #000;
+}
+
+.xp-window.is-inactive .xp-tile.is-selected .xp-tile__meta {
+  color: #808080;
+}
+
+.xp-window.is-inactive .xp-tile.is-selected .xp-tile__img,
+.xp-window.is-inactive .xp-iconview-item.is-selected .xp-tile__img {
+  filter: none;
 }
 
 
