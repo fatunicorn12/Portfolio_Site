@@ -9,6 +9,7 @@ import {
   type AppId,
   type DesktopActions,
 } from './config';
+import { BonziBuddy } from '../components/bonzi/BonziBuddy';
 import { XpIcon, type IconName } from './icons';
 import { StartMenu } from './StartMenu';
 import { Taskbar } from './Taskbar';
@@ -303,6 +304,9 @@ export function XpDesktop({ onSwitchToTerminal }: { onSwitchToTerminal: () => vo
             );
           })}
         </div>
+
+        {/* BonziBUDDY roams the desktop (mouse-driven screens only, not phones). */}
+        {!viewport.phone && <BonziBuddy width={deskW} height={deskH} scale={viewport.scale} />}
 
         {startOpen && (
           <StartMenu

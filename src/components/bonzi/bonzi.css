@@ -1,0 +1,122 @@
+/* The site's Tailwind build is precompiled, so Bonzi ships his own styles. */
+
+/* Lives inside the zoomed XP screen: above windows, below the taskbar (10000). */
+.bonzi {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 200px;
+  height: 160px;
+  z-index: 9000;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+}
+
+.bonzi-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+/* Only his body is clickable, so the empty corners of the sprite frame don't block the page. */
+.bonzi-hit {
+  position: absolute;
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 40% 40% 30% 30%;
+  touch-action: none;
+  outline: none;
+}
+
+.bonzi-hit:focus-visible {
+  outline: 2px dashed #c084fc;
+  outline-offset: 2px;
+}
+
+/* Microsoft Agent's word balloon. */
+.bonzi-balloon {
+  position: absolute;
+  pointer-events: auto;
+  cursor: pointer;
+  width: max-content;
+  max-width: 230px;
+  padding: 7px 10px;
+  background: #ffffe1;
+  color: #000;
+  border: 1px solid #000;
+  border-radius: 7px;
+  font: 13px/1.35 Tahoma, 'MS Sans Serif', 'Microsoft Sans Serif', Geneva, Verdana, sans-serif;
+  text-align: left;
+  white-space: normal;
+}
+
+.bonzi-tail {
+  position: absolute;
+  width: 0;
+  height: 0;
+  border-left: 9px solid transparent;
+  border-right: 9px solid transparent;
+}
+
+.bonzi-tail::after {
+  content: '';
+  position: absolute;
+  left: -8px;
+  width: 0;
+  height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+}
+
+.bonzi-tail[data-dir='down'] {
+  top: 100%;
+  border-top: 11px solid #000;
+}
+
+.bonzi-tail[data-dir='down']::after {
+  top: -12px;
+  border-top: 10px solid #ffffe1;
+}
+
+.bonzi-tail[data-dir='up'] {
+  bottom: 100%;
+  border-bottom: 11px solid #000;
+}
+
+.bonzi-tail[data-dir='up']::after {
+  bottom: -12px;
+  border-bottom: 10px solid #ffffe1;
+}
+
+/* Windows XP style right-click menu. */
+.bonzi-menu {
+  position: absolute;
+  z-index: 9001;
+  min-width: 140px;
+  padding: 2px;
+  background: #fff;
+  border: 1px solid #aca899;
+  box-shadow: 2px 2px 3px rgba(0, 0, 0, 0.35);
+  font: 11px Tahoma, Verdana, 'Segoe UI', sans-serif;
+}
+
+.bonzi-menu button {
+  display: block;
+  width: 100%;
+  padding: 3px 20px;
+  color: #000;
+  background: none;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+
+.bonzi-menu button:hover,
+.bonzi-menu button:focus-visible {
+  background: #316ac5;
+  color: #fff;
+  outline: none;
+}
