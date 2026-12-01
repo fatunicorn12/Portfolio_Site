@@ -130,6 +130,16 @@ html.xp-mode body {
   outline: 1px dotted #fff;
 }
 
+/* Drag-to-select rectangle: XP's translucent selection rectangle in the
+   Luna highlight colour. Shared by the desktop and Explorer windows. */
+.xp-marquee {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid #316ac5;
+  background: rgba(49, 106, 197, 0.3);
+  pointer-events: none;
+}
+
 /* ---------------------------------------------------------------- Window */
 
 .xp-window {
