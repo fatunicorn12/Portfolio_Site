@@ -30,6 +30,12 @@ export function modifiersOf(e: { ctrlKey: boolean; metaKey: boolean; shiftKey: b
 /** Attribute that marks an element as a selectable item. */
 export const SELECT_KEY_ATTR = 'data-select-key';
 const ITEM_SELECTOR = `[${SELECT_KEY_ATTR}]`;
+/**
+ * Optional, on an item's children: only these parts count when the
+ * rectangle touches the item (XP counts the picture and the label, not the
+ * empty space around them). Without any, the whole item counts.
+ */
+export const SELECT_HIT_ATTR = 'data-select-hit';
 
 /**
  * XP's click rules.
@@ -193,14 +199,16 @@ export function useMarquee({ containerRef, selection, onChange }: MarqueeOptions
         container.querySelectorAll<HTMLElement>(ITEM_SELECTOR).forEach((item) => {
           const key = item.getAttribute(SELECT_KEY_ATTR);
           if (key === null) return;
-          const ir = item.getBoundingClientRect();
-          const ix = (ir.left - cr2.left) / sc - container.clientLeft + container.scrollLeft;
-          const iy = (ir.top - cr2.top) / sc - container.clientTop + container.scrollTop;
-          const iw = ir.width / sc;
-          const ih = ir.height / sc;
-          if (ix < rect.x + rect.w && ix + iw > rect.x && iy < rect.y + rect.h && iy + ih > rect.y) {
-            hits.push(key);
-          }
+          const parts = item.querySelectorAll<HTMLElement>(`[${SELECT_HIT_ATTR}]`);
+          const touched = (parts.length > 0 ? Array.from(parts) : [item]).some((part) => {
+            const ir = part.getBoundingClientRect();
+            const ix = (ir.left - cr2.left) / sc - container.clientLeft + container.scrollLeft;
+            const iy = (ir.top - cr2.top) / sc - container.clientTop + container.scrollTop;
+            const iw = ir.width / sc;
+            const ih = ir.height / sc;
+            return ix < rect.x + rect.w && ix + iw > rect.x && iy < rect.y + rect.h && iy + ih > rect.y;
+          });
+          if (touched) hits.push(key);
         });
         const keys = mods.shift ? union(base.keys, hits) : mods.ctrl ? xor(base.keys, hits) : hits;
         const { selection: cur, onChange: emit } = latest.current;

@@ -4,12 +4,11 @@
  * All values are 1x XP pixels inside the desktop (the area above the
  * taskbar). Icons are 75x75, like `.xp-desk-icon`.
  *
- * - Rows are 75px apart from a 2px top margin, as many as fit, so icons
- *   flowing down a column look exactly like the old flex layout.
- * - Columns start at the left edge and the last one sits 4px from the right
- *   edge; the ones in between are spread evenly (pitch >= 75px).
- * - The last column's bottom cell is pinned 4px above the taskbar: the
- *   Recycle Bin's corner, where it always was.
+ * - As many 75px cells as fit, spread evenly (pitch >= 75px) so the first
+ *   column starts at the top-left edge and the last row and column end 4px
+ *   from the bottom and right edges.
+ * - The bottom-right cell is therefore the Recycle Bin's corner, where it
+ *   always was, and every row and column lines up with it.
  */
 
 export const CELL = 75;
@@ -25,35 +24,32 @@ export interface Grid {
   cols: number;
   /** Left edge of each column. */
   xs: number[];
-  /** Top edge of each row, in every column but the last. */
+  /** Top edge of each row. */
   ys: number[];
-  /** Top edge of each row in the last column; its bottom row is the corner. */
-  lastYs: number[];
+}
+
+/** `count` evenly spaced positions from `first` to `last`. */
+function spread(first: number, last: number, count: number) {
+  const pitch = count > 1 ? (last - first) / (count - 1) : 0;
+  return Array.from({ length: count }, (_, i) => Math.round(first + i * pitch));
 }
 
 export function makeGrid(deskW: number, deskH: number): Grid {
   const cols = Math.max(1, Math.floor((deskW - EDGE_GAP) / CELL));
-  const lastX = Math.max(0, deskW - EDGE_GAP - CELL);
-  const pitchX = cols > 1 ? lastX / (cols - 1) : 0;
-  const xs = Array.from({ length: cols }, (_, c) => Math.round(c * pitchX));
-  const rows = Math.max(1, Math.floor((deskH - GRID_TOP) / CELL));
-  const ys = Array.from({ length: rows }, (_, r) => GRID_TOP + r * CELL);
-  // The corner cell must not overlap the row above it.
-  const lastRows = Math.max(1, Math.floor((deskH - GRID_TOP - EDGE_GAP) / CELL));
-  const lastYs = Array.from({ length: lastRows }, (_, r) =>
-    r === lastRows - 1 ? Math.max(GRID_TOP + r * CELL, Math.round(deskH - EDGE_GAP - CELL)) : GRID_TOP + r * CELL,
-  );
-  return { cols, xs, ys, lastYs };
+  const rows = Math.max(1, Math.floor((deskH - GRID_TOP - EDGE_GAP) / CELL));
+  const xs = spread(0, Math.max(0, deskW - EDGE_GAP - CELL), cols);
+  const ys = spread(GRID_TOP, Math.max(GRID_TOP, deskH - EDGE_GAP - CELL), rows);
+  return { cols, xs, ys };
 }
 
-/** Row tops of a column. */
-const rowsOf = (grid: Grid, col: number) => (col === grid.cols - 1 ? grid.lastYs : grid.ys);
+/** Distance between neighbouring cells along one axis. */
+const pitch = (edges: number[]) => (edges.length > 1 ? (edges[edges.length - 1] - edges[0]) / (edges.length - 1) : CELL);
 
 /** Every cell with its top-left, column by column. */
 function cells(grid: Grid) {
   const out: { cell: Cell; x: number; y: number }[] = [];
   for (let c = 0; c < grid.cols; c++) {
-    rowsOf(grid, c).forEach((y, r) => out.push({ cell: [c, r], x: grid.xs[c], y }));
+    grid.ys.forEach((y, r) => out.push({ cell: [c, r], x: grid.xs[c], y }));
   }
   return out;
 }
@@ -61,19 +57,19 @@ function cells(grid: Grid) {
 export const cellKey = (c: Cell) => `${c[0]},${c[1]}`;
 
 export function inGrid(grid: Grid, c: Cell) {
-  return c[0] >= 0 && c[0] < grid.cols && c[1] >= 0 && c[1] < rowsOf(grid, c[0]).length;
+  return c[0] >= 0 && c[0] < grid.cols && c[1] >= 0 && c[1] < grid.ys.length;
 }
 
 /** Top-left of a cell; cells off the grid are extrapolated. */
 export function cellPos(grid: Grid, c: Cell) {
-  const { cols, xs } = grid;
-  const pitchX = cols > 1 ? xs[cols - 1] / (cols - 1) : CELL;
-  const col = c[0];
-  const row = c[1];
-  const x = col < 0 ? col * pitchX : col >= cols ? xs[cols - 1] + (col - cols + 1) * pitchX : xs[col];
-  const ys = rowsOf(grid, Math.max(0, Math.min(col, cols - 1)));
-  const y = row < 0 ? GRID_TOP + row * CELL : row >= ys.length ? ys[ys.length - 1] + (row - ys.length + 1) * CELL : ys[row];
-  return { x, y };
+  return { x: along(grid.xs, c[0]), y: along(grid.ys, c[1]) };
+}
+
+/** Position of cell `i` along one axis, extrapolated past either end. */
+function along(edges: number[], i: number) {
+  if (i < 0) return edges[0] + i * pitch(edges);
+  if (i >= edges.length) return edges[edges.length - 1] + (i - edges.length + 1) * pitch(edges);
+  return edges[i];
 }
 
 /** The free cell whose top-left is closest to (x, y). */
@@ -107,7 +103,7 @@ export function firstFree(grid: Grid, taken: Set<string>): Cell | null {
   return cells(grid).find((c) => !taken.has(cellKey(c.cell)))?.cell ?? null;
 }
 
-export const cornerCell = (grid: Grid): Cell => [grid.cols - 1, grid.lastYs.length - 1];
+export const cornerCell = (grid: Grid): Cell => [grid.cols - 1, grid.ys.length - 1];
 
 /**
  * Where every icon is drawn on this grid. `saved` is the visitor's intent
@@ -137,8 +133,7 @@ export function resolveLayout(ids: string[], saved: Layout, grid: Grid, cornerId
   for (const id of ids) {
     const s = saved[id];
     if (out[id] || !s) continue;
-    const col = Math.min(s[0], grid.cols - 1);
-    const clamped: Cell = [col, Math.min(s[1], rowsOf(grid, col).length - 1)];
+    const clamped: Cell = [Math.min(s[0], grid.cols - 1), Math.min(s[1], grid.ys.length - 1)];
     place(id, nearestFree(grid, clamped, taken));
   }
   for (const id of ids) {

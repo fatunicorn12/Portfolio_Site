@@ -429,10 +429,12 @@ export function useDesktopIcons(options: DesktopIconsOptions) {
 
   const renderIcon = (icon: DesktopIcon) => (
     <>
-      <span className="xp-desk-icon__img">
+      <span className="xp-desk-icon__img" data-select-hit="">
         <XpIcon name={icon.icon} size={32} shortcut={icon.shortcut} />
       </span>
-      <span className="xp-desk-icon__label">{icon.label}</span>
+      <span className="xp-desk-icon__label" data-select-hit="">
+        {icon.label}
+      </span>
     </>
   );
 

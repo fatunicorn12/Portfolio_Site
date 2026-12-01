@@ -176,10 +176,10 @@ export function ProjectsExplorer({ actions }: { actions: DesktopActions }) {
                   () => actions.openProject(index),
                 )}
               >
-                <span className="xp-tile__img">
+                <span className="xp-tile__img" data-select-hit="">
                   <XpIcon name="folder" size={view === 'tiles' ? 48 : 32} />
                 </span>
-                <span className="xp-tile__text">
+                <span className="xp-tile__text" data-select-hit="">
                   <span className="xp-tile__name">{project.title}</span>
                   {view === 'tiles' && (
                     <>
