@@ -5,6 +5,7 @@ import speechText from './speech.txt?raw';
 import { estimateTimeline, parseSpeech } from './speechSegments.mjs';
 import { SpriteAnimator, type AgentData } from './SpriteAnimator';
 import { BODY, BonziDirector, type BalloonState, type Bounds, type SpeechClip } from './BonziDirector';
+import { EFFECTS_VOLUME, setBonziMuted, setBonziPresent, useBonziSound } from './sound';
 import './bonzi.css';
 
 const POINTER_QUERY = '(hover: hover) and (pointer: fine)';
@@ -57,6 +58,20 @@ function Bonzi({ width, height, scale, onDismissed }: BonziBuddyProps & { onDism
   const [ready, setReady] = useState(false);
   const [balloon, setBalloon] = useState<BalloonState | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const { muted } = useBonziSound();
+  const mutedRef = useRef(muted);
+  mutedRef.current = muted;
+
+  // Tells the taskbar to show its mute button once Bonzi is on screen.
+  useEffect(() => {
+    if (!ready) return;
+    setBonziPresent(true);
+    return () => setBonziPresent(false);
+  }, [ready]);
+
+  useEffect(() => {
+    directorRef.current?.setMuted(muted);
+  }, [muted]);
 
   // Load the sprites a moment after the desktop so they don't compete with it.
   useEffect(() => {
@@ -81,6 +96,7 @@ function Bonzi({ width, height, scale, onDismissed }: BonziBuddyProps & { onDism
         mapUrl,
         data as unknown as AgentData,
         sounds as Record<string, string>,
+        EFFECTS_VOLUME,
       );
       director = new BonziDirector({
         el: root,
@@ -90,6 +106,7 @@ function Bonzi({ width, height, scale, onDismissed }: BonziBuddyProps & { onDism
         onHidden: () => live.current.onDismissed(),
         bounds: () => live.current.bounds,
         wander: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        muted: mutedRef.current,
       });
       directorRef.current = director;
       setReady(true);
@@ -221,7 +238,7 @@ function Bonzi({ width, height, scale, onDismissed }: BonziBuddyProps & { onDism
     const { scale: s, bounds } = live.current;
     const x = (e.clientX - (container?.left ?? 0)) / s;
     const y = (e.clientY - (container?.top ?? 0)) / s;
-    setMenu({ x: Math.min(x, bounds.width - 150), y: Math.min(y, bounds.height - 60) });
+    setMenu({ x: Math.min(x, bounds.width - 150), y: Math.min(y, bounds.height - 80) });
   };
 
   const words = balloon ? balloon.text.split(' ') : [];
@@ -287,6 +304,17 @@ function Bonzi({ width, height, scale, onDismissed }: BonziBuddyProps & { onDism
             }}
           >
             Speak
+          </button>
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={muted}
+            onClick={() => {
+              setMenu(null);
+              setBonziMuted(!muted);
+            }}
+          >
+            {muted ? 'Unmute' : 'Mute'}
           </button>
           <button
             type="button"
