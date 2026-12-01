@@ -9,7 +9,8 @@ import {
   type AppId,
   type DesktopActions,
 } from './config';
-import { BonziBuddy } from '../components/bonzi/BonziBuddy';
+import { BonziBuddy, preloadBonzi } from '../components/bonzi/BonziBuddy';
+import { DesktopContextMenu } from './DesktopContextMenu';
 import { XpIcon, type IconName } from './icons';
 import { StartMenu } from './StartMenu';
 import { Taskbar } from './Taskbar';
@@ -112,6 +113,11 @@ export function XpDesktop({ onSwitchToTerminal }: { onSwitchToTerminal: () => vo
   const [selectedIcon, setSelectedIcon] = useState<string | null>(null);
   const [startOpen, setStartOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
+  const closeContextMenu = useCallback(() => setContextMenu(null), []);
+  // BonziBUDDY is an easter egg: right-click the desktop > New > BonziBUDDY.
+  const [bonziSummons, setBonziSummons] = useState(0);
+  const [bonziHere, setBonziHere] = useState(false);
   const activation = useIconActivation();
 
   // Lock page scrolling while the desktop is shown.
@@ -282,6 +288,20 @@ export function XpDesktop({ onSwitchToTerminal }: { onSwitchToTerminal: () => vo
             if (!target.closest('.xp-desk-icon')) setSelectedIcon(null);
             if (target === e.currentTarget || target.classList.contains('xp-desk-icons')) setActiveId(null);
           }}
+          onContextMenu={(e) => {
+            const target = e.target as HTMLElement;
+            const onEmptyDesktop = target === e.currentTarget || target.classList.contains('xp-desk-icons');
+            if (!onEmptyDesktop || viewport.phone) return;
+            e.preventDefault();
+            setStartOpen(false);
+            setSelectedIcon(null);
+            const screen = e.currentTarget.getBoundingClientRect();
+            setContextMenu({
+              x: (e.clientX - screen.left) / viewport.scale,
+              y: (e.clientY - screen.top) / viewport.scale,
+            });
+            preloadBonzi();
+          }}
         >
           <div className="xp-desk-icons">{DESKTOP_ICONS.map((icon) => renderDesktopIcon(icon))}</div>
           {renderDesktopIcon(RECYCLE_ICON, true)}
@@ -314,8 +334,29 @@ export function XpDesktop({ onSwitchToTerminal }: { onSwitchToTerminal: () => vo
           })}
         </div>
 
-        {/* BonziBUDDY roams the desktop (mouse-driven screens only, not phones). */}
-        {!viewport.phone && <BonziBuddy width={deskW} height={deskH} scale={viewport.scale} />}
+        {bonziHere && !viewport.phone && (
+          <BonziBuddy
+            width={deskW}
+            height={deskH}
+            scale={viewport.scale}
+            summons={bonziSummons}
+            onGone={() => setBonziHere(false)}
+          />
+        )}
+
+        {contextMenu && (
+          <DesktopContextMenu
+            x={contextMenu.x}
+            y={contextMenu.y}
+            deskWidth={deskW}
+            deskHeight={deskH}
+            onClose={closeContextMenu}
+            onSummonBonzi={() => {
+              setBonziSummons((n) => n + 1);
+              setBonziHere(true);
+            }}
+          />
+        )}
 
         {startOpen && (
           <StartMenu

@@ -48,6 +48,8 @@ interface DirectorOptions {
   /** False when the visitor prefers reduced motion: idle in place instead. */
   wander: boolean;
   muted: boolean;
+  /** Give the speech as soon as he has arrived. */
+  autoSpeak?: boolean;
 }
 
 interface PlayOptions {
@@ -272,7 +274,8 @@ export class BonziDirector {
 
   private async run(): Promise<void> {
     await this.play('Show', { cuttable: false });
-    await this.play('Wave');
+    if (this.opts.autoSpeak) this.requestSpeech();
+    else await this.play('Wave');
     let nextWander = performance.now() + rand(5000, 9000);
 
     while (this.alive) {
@@ -397,7 +400,12 @@ export class BonziDirector {
       audio.currentTime = 0;
       audio.play().then(
         () => begin(true),
-        () => begin(false), // missing file or blocked playback: still show the balloon
+        (err: unknown) => {
+          // Blocked by the browser's autoplay rules: still show the balloon, and
+          // let the next click on Bonzi give the speech again with sound.
+          if (err instanceof DOMException && err.name === 'NotAllowedError') this.spoke = false;
+          begin(false);
+        },
       );
     } else {
       begin(false);
