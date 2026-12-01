@@ -1,0 +1,42 @@
+{
+  "voice": "Adult Male #2, American English (TruVoice)",
+  "pitch": 140,
+  "speed": 157,
+  "text": "Hi, this is Will- not an AI chatbot. Thank you for visiting my site. Check out some of the stuff I've made. [GlobeTrick] I am always building things that I think are cool, so maybe you will think they are too. Anyways, I downloaded all of these assets- so after this you can click on me to cycle through them.",
+  "audio": "speech.mp3",
+  "duration": 22.414,
+  "segments": [
+    {
+      "text": "Hi, this is Will- not an AI chatbot.",
+      "start": 0,
+      "end": 2.739
+    },
+    {
+      "text": "Thank you for visiting my site.",
+      "start": 2.739,
+      "end": 4.722
+    },
+    {
+      "text": "Check out some of the stuff I've made.",
+      "start": 4.722,
+      "end": 6.859
+    },
+    {
+      "text": "I am always building things that I think are cool, so maybe you will think they are too.",
+      "start": 11.659,
+      "end": 16.577
+    },
+    {
+      "text": "Anyways, I downloaded all of these assets- so after this you can click on me to cycle through them.",
+      "start": 16.577,
+      "end": 22.414
+    }
+  ],
+  "actions": [
+    {
+      "name": "Search",
+      "start": 6.859,
+      "end": 11.659
+    }
+  ]
+}
