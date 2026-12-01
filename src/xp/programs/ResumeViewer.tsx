@@ -24,7 +24,9 @@ export function ResumeViewer() {
           <span>Open in New Window</span>
         </a>
       </div>
-      <iframe className="xp-viewer__frame" src={RESUME_URL} title="Resume" />
+      <div className="xp-viewer__body">
+        <iframe className="xp-viewer__frame" src={RESUME_URL} title="Resume" />
+      </div>
     </div>
   );
 }
