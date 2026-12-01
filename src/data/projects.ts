@@ -5,7 +5,6 @@ export const projects: Project[] = [
     title: "Junk Drawer Slugfest",
     description: "A browser card game for 2–6 players, online with friends or offline against bots. A pure TypeScript rules engine is shared by client and server, and each room runs on its own Cloudflare Durable Object over WebSockets.",
     technologies: ["TypeScript", "React", "Vite", "Tailwind CSS", "Cloudflare Workers", "Durable Objects", "Playwright"],
-    githubUrl: "https://github.com/fatunicorn12/substance-slugfest",
     liveUrl: "/substance-slugfest/",
     liveLabel: "Play",
     status: "In Progress"
