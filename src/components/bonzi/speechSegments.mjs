@@ -8,6 +8,9 @@
 /** The SAPI4 service rejects requests much past ~300 characters. */
 export const MAX_SEGMENT_CHARS = 250;
 
+/** Extra silence between two spoken sentences (on top of the voice's own short pause). */
+export const SENTENCE_GAP_SECONDS = 0.5;
+
 /** Friendly cue names for Bonzi's built-in animations. */
 export const ACTION_ALIASES = {
   GlobeTrick: 'Search',
@@ -61,7 +64,7 @@ export function estimateTimeline(items) {
   const segments = [];
   const actions = [];
   let cursor = 0;
-  for (const item of items) {
+  items.forEach((item, i) => {
     const start = cursor;
     if ('action' in item) {
       cursor += actionSeconds(item.action);
@@ -69,8 +72,9 @@ export function estimateTimeline(items) {
     } else {
       cursor += 0.4 + item.text.length * FALLBACK_SECONDS_PER_CHAR;
       segments.push({ text: item.text, start, end: cursor });
+      if (items[i + 1] && 'text' in items[i + 1]) cursor += SENTENCE_GAP_SECONDS;
     }
-  }
+  });
   return { segments, actions, duration: cursor };
 }
 

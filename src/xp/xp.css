@@ -194,6 +194,25 @@ html.xp-mode body {
   background: #aca899;
 }
 
+/* Menus with icons (e.g. New) use XP's taller rows and a wider icon column. */
+.xp-ctxmenu--icons .xp-ctxmenu__item {
+  height: 22px;
+}
+
+.xp-ctxmenu--icons .xp-ctxmenu__check {
+  width: 26px;
+}
+
+.xp-ctxmenu__icon {
+  display: flex;
+  width: 16px;
+  height: 16px;
+}
+
+.xp-ctxmenu__item.is-disabled .xp-ctxmenu__icon {
+  opacity: 0.45;
+}
+
 /* Drag-to-select rectangle: XP's translucent selection rectangle in the
    Luna highlight colour. Shared by the desktop and Explorer windows. */
 .xp-marquee {

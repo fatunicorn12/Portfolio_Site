@@ -9,6 +9,8 @@ export type MenuEntry =
       /** The default command (drawn bold), e.g. "Open". */
       bold?: boolean;
       checked?: boolean;
+      /** A 16px icon in the left column; menus with icons get XP's taller rows. */
+      icon?: React.ReactNode;
       submenu?: MenuEntry[];
       onSelect?: () => void;
     };
@@ -208,7 +210,7 @@ export function ContextMenu({ items, x, y, bounds, onClose }: ContextMenuProps) 
           ref={(el) => {
             panelRefs.current[level] = el;
           }}
-          className="xp-ctxmenu"
+          className={`xp-ctxmenu${list.some((e) => isItem(e) && e.icon) ? ' xp-ctxmenu--icons' : ''}`}
           role="menu"
           onPointerLeave={() => {
             // Leaving a menu drops its highlight unless that item's submenu is open.
@@ -247,7 +249,9 @@ export function ContextMenu({ items, x, y, bounds, onClose }: ContextMenuProps) 
                 onPointerEnter={() => hover(level, i)}
                 onClick={() => activate(level, i)}
               >
-                <span className="xp-ctxmenu__check">{entry.checked && <CheckGlyph />}</span>
+                <span className="xp-ctxmenu__check">
+                  {entry.icon ? <span className="xp-ctxmenu__icon">{entry.icon}</span> : entry.checked && <CheckGlyph />}
+                </span>
                 <span className="xp-ctxmenu__label">{entry.label}</span>
                 {entry.submenu && (
                   <span className="xp-ctxmenu__arrow">

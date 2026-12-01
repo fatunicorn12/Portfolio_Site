@@ -2,41 +2,46 @@
   "voice": "Adult Male #2, American English (TruVoice)",
   "pitch": 140,
   "speed": 157,
-  "text": "Hi, this is Will- not an AI chatbot. Thank you for visiting my site. Check out some of the stuff I've made. [GlobeTrick] I am always building things that I think are cool, so maybe you will think they are too. Anyways, I downloaded all of these assets- so after this you can click on me to cycle through them.",
+  "text": "Hi, this is Will- not a virus. Thank you for visiting my site. Check out some of the stuff I've made. [GlobeTrick] I am always building things that I think are cool, so maybe you will think they are too. Anyways, I downloaded all of these assets- so after this you can click on me to cycle through them. Enjoy all of the buttons and doohickeys!",
   "audio": "speech.mp3",
-  "duration": 22.414,
+  "duration": 26.393,
   "segments": [
     {
-      "text": "Hi, this is Will- not an AI chatbot.",
+      "text": "Hi, this is Will- not a virus.",
       "start": 0,
-      "end": 2.739
+      "end": 2.371
     },
     {
       "text": "Thank you for visiting my site.",
-      "start": 2.739,
-      "end": 4.722
+      "start": 2.871,
+      "end": 4.854
     },
     {
       "text": "Check out some of the stuff I've made.",
-      "start": 4.722,
-      "end": 6.859
+      "start": 5.354,
+      "end": 7.491
     },
     {
       "text": "I am always building things that I think are cool, so maybe you will think they are too.",
-      "start": 11.659,
-      "end": 16.577
+      "start": 12.291,
+      "end": 17.209
     },
     {
       "text": "Anyways, I downloaded all of these assets- so after this you can click on me to cycle through them.",
-      "start": 16.577,
-      "end": 22.414
+      "start": 17.709,
+      "end": 23.545
+    },
+    {
+      "text": "Enjoy all of the buttons and doohickeys!",
+      "start": 24.045,
+      "end": 26.393
     }
   ],
   "actions": [
     {
       "name": "Search",
-      "start": 6.859,
-      "end": 11.659
+      "start": 7.491,
+      "end": 12.291
     }
   ]
 }

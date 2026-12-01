@@ -60,6 +60,10 @@ interface DesktopIconsOptions {
   onOpen: (ids: string[]) => void;
   /** Tells the screen a drag is running, so iframes don't swallow the pointer. */
   setDragging: (dragging: boolean) => void;
+  /** Items of the desktop menu's New submenu (greyed out when there are none). */
+  newMenu?: MenuEntry[];
+  /** Called each time the desktop's right-click menu opens. */
+  onDesktopMenu?: () => void;
 }
 
 interface DragState {
@@ -78,7 +82,7 @@ const NO_MODS: Modifiers = { ctrl: false, shift: false };
 const REFRESH_MS = 150;
 
 export function useDesktopIcons(options: DesktopIconsOptions) {
-  const { icons, cornerId, deskW, deskH, desktopRef } = options;
+  const { icons, cornerId, deskW, deskH, desktopRef, newMenu = [] } = options;
 
   const ids = useMemo(() => icons.map((i) => i.id), [icons]);
   const byId = useMemo(() => new Map(icons.map((i) => [i.id, i])), [icons]);
@@ -345,7 +349,7 @@ export function useDesktopIcons(options: DesktopIconsOptions) {
     { label: 'Paste', disabled: true },
     { label: 'Paste Shortcut', disabled: true },
     { separator: true },
-    { label: 'New', disabled: true, submenu: [] },
+    { label: 'New', disabled: newMenu.length === 0, submenu: newMenu },
     { separator: true },
     { label: 'Properties', disabled: true },
   ];
@@ -423,6 +427,7 @@ export function useDesktopIcons(options: DesktopIconsOptions) {
     e.preventDefault();
     if (target !== e.currentTarget || gesture.current) return;
     openMenu('desktop', e.clientX, e.clientY);
+    live.current.onDesktopMenu?.();
   };
 
   // ---------------------------------------------------------------- rendering
