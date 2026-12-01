@@ -8,46 +8,7 @@ import { Button } from './components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui/card';
 import { Badge } from './components/ui/badge';
 import { Mail, Github, Linkedin, Coffee, Code, User, Briefcase, FileText, Download } from 'lucide-react';
-
-const projects = [
-  {
-    title: "Reddit Vibecoder",
-    description: "Automatically transforms Reddit posts into fully functional, AI-generated apps by chaining Gemini and Claude inside a Dockerized pipeline with GitHub deployment.",
-    technologies: ["Python", "JS", "Docker", "PRAW", "Selenium", "Claude", "Gemini"],
-    githubUrl: "https://github.com/fatunicorn12/Reddit-Vibecoder",
-    status: "In Progress" as const
-  },
-  {
-    title: "Twitter Clone",
-    description: "A full-stack productivity application with real-time features to mimick Twitter.",
-    technologies: ["React", "Node.js", "Express", "MongoDB", "Tailwind CSS"],
-    githubUrl: "https://github.com/fatunicorn12/x-twitter-clone",
-    status: "Completed" as const
-  },
-  {
-    title: "Dungeon Doors 3D Game",
-    description: "A roguelike arena game focused on defeating enemies, purchasing items, and collecting weapons.",
-    technologies: ["Unity", "C#", "ASP.NET"],
-    githubUrl: "https://github.com/riley0227/3dGame",
-    liveUrl: "https://www.youtube.com/watch?v=WW6Q0j6nqtY",
-    status: "Completed" as const
-  },
-  {
-    title: "Image Transformation in ASM", 
-    description: "Transpose and recolor an image by converting it into a binary matrix.",
-    technologies: ["Assembly"],
-    githubUrl: "https://github.com/fatunicorn12/Image-Transformation-in-MIPS-Assembly",
-    status: "Completed" as const
-  },
-  {
-    title: "Sumo Snowballs Game",
-    description: "A fun take on a Mario Party inspired minigame.",
-    technologies: ["Unity", "C#", "ASP.NET"],
-    githubUrl: "https://github.com/fatunicorn12/Sumo-Snowballs",
-    liveUrl: "https://www.youtube.com/watch?v=ET5Q-V5N7qg",
-    status: "Completed" as const
-  }
-];
+import { projects } from './data/projects';
 
 export default function App() {
   const [currentSection, setCurrentSection] = useState('hero');
