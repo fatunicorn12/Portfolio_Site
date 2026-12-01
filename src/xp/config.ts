@@ -9,10 +9,10 @@ export const RESUME_URL = '/resume.pdf';
 export const RESUME_DOWNLOAD_NAME = 'Will_Blodgett_Resume.pdf';
 
 /**
- * Desktop wallpaper. Drop an image at public/wallpaper.jpg (or change this
- * path). Until it exists, the desktop shows XP's solid default blue.
+ * Desktop wallpaper, served from public/. If the file is missing, the
+ * desktop falls back to XP's solid default blue.
  */
-export const WALLPAPER_URL = '/wallpaper.jpg';
+export const WALLPAPER_URL = '/wallpaper.webp';
 
 /** Windows the desktop knows how to open. */
 export type AppId = 'welcome' | 'about' | 'projects' | 'skills' | 'resume' | 'contact' | 'recycle';
