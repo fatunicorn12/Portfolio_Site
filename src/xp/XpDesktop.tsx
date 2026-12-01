@@ -259,7 +259,16 @@ export function XpDesktop({ onSwitchToTerminal }: { onSwitchToTerminal: () => vo
 
       <div
         className={`xp-screen${dragging ? ' is-dragging' : ''}`}
-        style={{ width: viewport.width, height: viewport.height, transform: `scale(${viewport.scale})` }}
+        style={
+          {
+            width: viewport.width,
+            height: viewport.height,
+            transform: `scale(${viewport.scale})`,
+            // Lets embedded documents undo the zoom and render at full resolution.
+            '--xp-scale': viewport.scale,
+            '--xp-unscale': 1 / viewport.scale,
+          } as React.CSSProperties
+        }
         onPointerDown={(e) => {
           const target = e.target as HTMLElement;
           if (startOpen && !target.closest('.xp-startmenu, .xp-start')) setStartOpen(false);
