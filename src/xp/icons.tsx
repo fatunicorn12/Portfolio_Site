@@ -30,7 +30,9 @@ export type IconName =
   | 'save'
   | 'globe'
   | 'send'
-  | 'allprograms';
+  | 'allprograms'
+  | 'volume'
+  | 'volumeMuted';
 
 function useUid() {
   return useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -65,6 +67,19 @@ const greenCircleArrow = (id: (n: string) => string, url: (n: string) => string,
         strokeLinejoin="round"
       />
     </g>
+  </>
+);
+
+const speaker = (id: (n: string) => string, url: (n: string) => string) => (
+  <>
+    <defs>
+      <linearGradient id={id('s')} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#ffffff" />
+        <stop offset="0.5" stopColor="#d4dae4" />
+        <stop offset="1" stopColor="#8e9bb0" />
+      </linearGradient>
+    </defs>
+    <path d="M3.5 11.5h6l8-7v23l-8-7h-6z" fill={url('s')} stroke="#2f3c52" strokeLinejoin="round" />
   </>
 );
 
@@ -392,6 +407,20 @@ const DRAW: Record<IconName, Draw> = {
       </defs>
       <rect x="3.5" y="3.5" width="25" height="25" rx="5" fill={url('a')} stroke="#1f6d17" />
       <path d="M12 9.5 21 16l-9 6.5z" fill="#fff" />
+    </>
+  ),
+  volume: (id, url) => (
+    <>
+      {speaker(id, url)}
+      <path d="M21 11.5c2 2.6 2 6.4 0 9M24.5 8c4 4.6 4 11.4 0 16" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M21 11.5c2 2.6 2 6.4 0 9M24.5 8c4 4.6 4 11.4 0 16" fill="none" stroke="#1d3f8a" strokeWidth="1.3" strokeLinecap="round" />
+    </>
+  ),
+  volumeMuted: (id, url) => (
+    <>
+      {speaker(id, url)}
+      <circle cx="23" cy="22" r="7" fill="#e3261f" stroke="#fff" strokeWidth="1.5" />
+      <path d="M18.6 26.4 27.4 17.6" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
     </>
   ),
 };

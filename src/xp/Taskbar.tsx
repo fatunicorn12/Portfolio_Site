@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import faceUrl from '../../face.png';
 import { XpIcon, type IconName } from './icons';
+import { setBonziMuted, useBonziSound } from '../components/bonzi/sound';
 
 export interface TaskbarItem {
   id: string;
@@ -32,6 +33,7 @@ export function Taskbar({
   onItemClick: (id: string) => void;
   onTerminalClick: () => void;
 }) {
+  const bonzi = useBonziSound();
   return (
     <div className="xp-taskbar">
       <button
@@ -59,6 +61,18 @@ export function Taskbar({
         ))}
       </div>
       <div className="xp-tray">
+        {bonzi.present && (
+          <button
+            type="button"
+            className="xp-tray__icon"
+            onClick={() => setBonziMuted(!bonzi.muted)}
+            title={bonzi.muted ? 'Unmute Bonzi' : 'Mute Bonzi'}
+            aria-label={bonzi.muted ? 'Unmute Bonzi' : 'Mute Bonzi'}
+            aria-pressed={bonzi.muted}
+          >
+            <XpIcon name={bonzi.muted ? 'volumeMuted' : 'volume'} size={16} />
+          </button>
+        )}
         <button
           type="button"
           className="xp-tray__icon"

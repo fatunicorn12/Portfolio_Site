@@ -44,6 +44,7 @@ export class SpriteAnimator {
     mapUrl: string,
     private readonly data: AgentData,
     soundUrls: Record<string, string>,
+    volume = 1,
   ) {
     const [w, h] = data.framesize;
     for (const layer of layers) {
@@ -57,7 +58,7 @@ export class SpriteAnimator {
     for (const name of data.sounds) {
       if (!soundUrls[name]) continue;
       const audio = new Audio(soundUrls[name]);
-      audio.volume = 0.5;
+      audio.volume = volume;
       this.sounds[name] = audio;
     }
   }

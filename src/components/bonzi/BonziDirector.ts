@@ -1,4 +1,5 @@
 import type { SpriteAnimator } from './SpriteAnimator';
+import { SPEECH_VOLUME } from './sound';
 
 export interface SpeechSegment {
   text: string;
@@ -46,6 +47,7 @@ interface DirectorOptions {
   bounds: () => Bounds;
   /** False when the visitor prefers reduced motion: idle in place instead. */
   wander: boolean;
+  muted: boolean;
 }
 
 interface PlayOptions {
@@ -126,26 +128,12 @@ const SHOWCASE = [
   'Idle1_6',
   'Blink',
 ];
-const SHOWCASE_LABELS: Record<string, string> = {
-  Search: 'Globe Trick',
-  Hide: 'Hide & Show',
-};
-
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), Math.max(min, max));
 
 function pick<T>(items: T[], avoid?: T): T {
   const pool = items.length > 1 && avoid !== undefined ? items.filter((item) => item !== avoid) : items;
   return pool[Math.floor(Math.random() * pool.length)];
-}
-
-/** "GetAttention2" -> "Get Attention 2", "Idle1_3" -> "Idle 1-3" */
-function label(name: string): string {
-  if (SHOWCASE_LABELS[name]) return SHOWCASE_LABELS[name];
-  return name
-    .replace(/_/g, '-')
-    .replace(/([a-z])([A-Z0-9])/g, '$1 $2')
-    .trim();
 }
 
 /** Drives Bonzi: entrance, idling, wandering, dragging, the speech and the showcase. */
@@ -169,8 +157,12 @@ export class BonziDirector {
   private syncTimer?: number;
   private balloonTimer?: number;
   private lastAnimation?: string;
+  private muted: boolean;
 
-  constructor(private readonly opts: DirectorOptions) {}
+  constructor(private readonly opts: DirectorOptions) {
+    this.muted = opts.muted;
+    opts.animator.muted = opts.muted;
+  }
 
   start(): void {
     const { width, height } = this.opts.bounds();
@@ -184,6 +176,8 @@ export class BonziDirector {
         if (clip.audioUrl) {
           this.audio = new Audio(clip.audioUrl);
           this.audio.preload = 'auto';
+          this.audio.volume = SPEECH_VOLUME;
+          this.audio.muted = this.muted;
         }
         return clip;
       });
@@ -247,6 +241,13 @@ export class BonziDirector {
     this.endSpeech();
     window.clearTimeout(this.balloonTimer);
     this.opts.onBalloon(null);
+  }
+
+  /** Mutes the voice and sound effects; a muted speech still plays its balloon. */
+  setMuted(muted: boolean): void {
+    this.muted = muted;
+    this.opts.animator.muted = muted;
+    if (this.audio) this.audio.muted = muted;
   }
 
   beginDrag(): void {
@@ -442,13 +443,8 @@ export class BonziDirector {
     const { animator } = this.opts;
     const list = SHOWCASE.filter((name) => animator.has(name));
     if (list.length === 0) return;
-    const position = this.showcaseIndex % list.length;
+    const name = list[this.showcaseIndex % list.length];
     this.showcaseIndex++;
-    const name = list[position];
-
-    window.clearTimeout(this.balloonTimer);
-    const text = `${label(name)} (${position + 1}/${list.length})`;
-    this.opts.onBalloon({ key: `showcase-${this.showcaseIndex}`, text, revealed: Infinity });
 
     const stop = () => this.showcaseRequested || this.speakRequested || this.dragging || this.dismissRequested;
     if (name.startsWith('Move')) {
@@ -461,7 +457,6 @@ export class BonziDirector {
     } else {
       await this.play(name, { hold: 1500, shouldStop: stop });
     }
-    if (!this.speaking) this.balloonTimer = window.setTimeout(() => this.opts.onBalloon(null), 1500);
   }
 
   // ---- primitives --------------------------------------------------------
