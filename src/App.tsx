@@ -61,7 +61,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen text-gray-100 relative">
-      {/* Vaporwave Background Animation */}
+      {/* Animated 3D background (glowing wireframes + particles) */}
       <BackgroundAnimation />
       
       {/* Navigation */}
