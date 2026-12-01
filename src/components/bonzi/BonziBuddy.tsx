@@ -8,8 +8,6 @@ import { BODY, BonziDirector, type BalloonState, type Bounds, type SpeechClip } 
 import { EFFECTS_VOLUME, setBonziMuted, setBonziPresent, useBonziSound } from './sound';
 import './bonzi.css';
 
-const POINTER_QUERY = '(hover: hover) and (pointer: fine)';
-const DISMISSED_KEY = 'bonzi-dismissed';
 const ASSET_BASE = `${import.meta.env.BASE_URL}bonzi/`;
 const DRAG_THRESHOLD = 5;
 
@@ -19,30 +17,23 @@ interface BonziBuddyProps {
   height: number;
   /** How much the surrounding screen is zoomed, to convert mouse movement. */
   scale: number;
+  /** Increments each time he is summoned; summoning him while he's here replays the speech. */
+  summons: number;
+  /** Called once he has waved goodbye and left. */
+  onGone: () => void;
+}
+
+/** Start downloading Bonzi's sprites early (e.g. when the menu that summons him opens). */
+export function preloadBonzi(): void {
+  void Promise.all([BonziAgent.agent(), BonziAgent.map(), BonziAgent.sound()]).catch(() => {});
 }
 
 /**
- * BonziBUDDY for the XP desktop: wanders around, gives a speech on the first
- * click, then cycles through his animations on later clicks. Mouse-driven
- * desktops only. Render it inside the (scaled) XP screen.
+ * BonziBUDDY for the XP desktop, an easter egg: when summoned he surfboards
+ * in and gives his speech, then wanders around; clicking him cycles through
+ * his animations. Render it inside the (scaled) XP screen only while summoned.
  */
-export function BonziBuddy(props: BonziBuddyProps) {
-  const hasMouse = useMediaQuery(POINTER_QUERY);
-  const [dismissed, setDismissed] = useState(readDismissed);
-
-  if (!hasMouse || dismissed) return null;
-  return (
-    <Bonzi
-      {...props}
-      onDismissed={() => {
-        writeDismissed();
-        setDismissed(true);
-      }}
-    />
-  );
-}
-
-function Bonzi({ width, height, scale, onDismissed }: BonziBuddyProps & { onDismissed: () => void }) {
+export function BonziBuddy({ width, height, scale, summons, onGone }: BonziBuddyProps) {
   const layerRefs = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
   const rootRef = useRef<HTMLDivElement>(null);
   const balloonRef = useRef<HTMLDivElement>(null);
@@ -52,8 +43,8 @@ function Bonzi({ width, height, scale, onDismissed }: BonziBuddyProps & { onDism
   const suppressClickRef = useRef(false);
 
   // Values the long-lived director reads through callbacks.
-  const live = useRef({ bounds: { width, height } as Bounds, scale, onDismissed });
-  live.current = { bounds: { width, height }, scale, onDismissed };
+  const live = useRef({ bounds: { width, height } as Bounds, scale, onGone });
+  live.current = { bounds: { width, height }, scale, onGone };
 
   const [ready, setReady] = useState(false);
   const [balloon, setBalloon] = useState<BalloonState | null>(null);
@@ -73,7 +64,12 @@ function Bonzi({ width, height, scale, onDismissed }: BonziBuddyProps & { onDism
     directorRef.current?.setMuted(muted);
   }, [muted]);
 
-  // Load the sprites a moment after the desktop so they don't compete with it.
+  // Summoned again while already here: give the speech again.
+  const firstSummons = useRef(summons);
+  useEffect(() => {
+    if (summons !== firstSummons.current) directorRef.current?.requestSpeech();
+  }, [summons]);
+
   useEffect(() => {
     let cancelled = false;
     let director: BonziDirector | undefined;
@@ -103,23 +99,24 @@ function Bonzi({ width, height, scale, onDismissed }: BonziBuddyProps & { onDism
         animator,
         loadSpeech,
         onBalloon: setBalloon,
-        onHidden: () => live.current.onDismissed(),
+        onHidden: () => live.current.onGone(),
         bounds: () => live.current.bounds,
         wander: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         muted: mutedRef.current,
+        autoSpeak: true,
       });
       directorRef.current = director;
       setReady(true);
       director.start();
     };
 
-    const timer = window.setTimeout(() => {
-      boot().catch((err) => console.warn('[Bonzi] could not load:', err));
-    }, 1200);
+    boot().catch((err) => {
+      console.warn('[Bonzi] could not load:', err);
+      live.current.onGone();
+    });
 
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
       director?.dispose();
       directorRef.current = null;
       if (mapUrl) URL.revokeObjectURL(mapUrl);
@@ -373,34 +370,6 @@ function preloadImage(src: string): Promise<void> {
     img.onerror = () => resolve();
     img.src = src;
   });
-}
-
-function useMediaQuery(query: string): boolean {
-  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
-  useEffect(() => {
-    const mql = window.matchMedia(query);
-    const update = () => setMatches(mql.matches);
-    update();
-    mql.addEventListener('change', update);
-    return () => mql.removeEventListener('change', update);
-  }, [query]);
-  return matches;
-}
-
-function readDismissed(): boolean {
-  try {
-    return sessionStorage.getItem(DISMISSED_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function writeDismissed(): void {
-  try {
-    sessionStorage.setItem(DISMISSED_KEY, '1');
-  } catch {
-    // storage unavailable: he'll just come back on reload
-  }
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), Math.max(min, max));
