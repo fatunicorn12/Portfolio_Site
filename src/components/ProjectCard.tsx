@@ -4,12 +4,13 @@ import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { ExternalLink, Github } from 'lucide-react';
 
-interface Project {
+export interface Project {
   title: string;
   description: string;
   technologies: string[];
   githubUrl?: string;
   liveUrl?: string;
+  liveLabel?: string;
   status: 'In Progress' | 'Completed' | 'Archived';
 }
 
@@ -80,7 +81,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
           >
             <a href={project.liveUrl} target="_blank" rel="noopener noreferrer">
               <ExternalLink className="w-4 h-4 mr-2" />
-              Live Demo
+              {project.liveLabel ?? 'Live Demo'}
             </a>
           </Button>
         )}
