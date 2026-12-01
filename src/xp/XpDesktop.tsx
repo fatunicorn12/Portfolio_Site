@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './xp.css';
 import { projects } from '../data/projects';
-import { useIconActivation } from './chrome';
 import {
   GITHUB_URL,
   LINKEDIN_URL,
@@ -10,7 +9,9 @@ import {
   type DesktopActions,
 } from './config';
 import { BonziBuddy, preloadBonzi } from '../components/bonzi/BonziBuddy';
-import { DesktopContextMenu } from './DesktopContextMenu';
+import { BonziMenuIcon } from './desktop/BonziMenuIcon';
+import type { MenuEntry } from './desktop/ContextMenu';
+import { useDesktopIcons } from './desktop/useDesktopIcons';
 import { XpIcon, type IconName } from './icons';
 import { StartMenu } from './StartMenu';
 import { Taskbar } from './Taskbar';
@@ -78,6 +79,10 @@ const DESKTOP_ICONS: DesktopIconDef[] = [
 
 const RECYCLE_ICON: DesktopIconDef = { id: 'recycle', label: 'Recycle Bin', icon: 'recycle', open: (a) => a.open('recycle') };
 
+/** Every desktop icon in default order; the Recycle Bin sits in the bottom-right corner. */
+const ALL_ICONS = [...DESKTOP_ICONS, RECYCLE_ICON];
+const ICON_BY_ID = new Map(ALL_ICONS.map((icon) => [icon.id, icon]));
+
 /** Initial placement: centered if it is the first window, else cascaded. */
 function placeWindow(def: WindowDef, count: number, deskW: number, deskH: number): Rect {
   const w = Math.min(def.width, deskW);
@@ -110,15 +115,12 @@ export function XpDesktop({ onSwitchToTerminal }: { onSwitchToTerminal: () => vo
   }, []);
 
   const [activeId, setActiveId] = useState<string | null>('welcome');
-  const [selectedIcon, setSelectedIcon] = useState<string | null>(null);
   const [startOpen, setStartOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
-  const closeContextMenu = useCallback(() => setContextMenu(null), []);
+  const desktopRef = useRef<HTMLDivElement>(null);
   // BonziBUDDY is an easter egg: right-click the desktop > New > BonziBUDDY.
   const [bonziSummons, setBonziSummons] = useState(0);
   const [bonziHere, setBonziHere] = useState(false);
-  const activation = useIconActivation();
 
   // Lock page scrolling while the desktop is shown.
   useEffect(() => {
@@ -195,6 +197,43 @@ export function XpDesktop({ onSwitchToTerminal }: { onSwitchToTerminal: () => vo
     [openWindow, closeWindow, onSwitchToTerminal],
   );
 
+  // XP's New submenu. BonziBUDDY hides in it (he doesn't appear on phones).
+  const newMenu: MenuEntry[] = [
+    { label: 'Folder', icon: <XpIcon name="folder" size={16} />, disabled: true },
+    { label: 'Shortcut', disabled: true },
+    { separator: true },
+    { label: 'Bitmap Image', disabled: true },
+    {
+      label: 'BonziBUDDY',
+      icon: <BonziMenuIcon />,
+      disabled: viewport.phone,
+      onSelect: () => {
+        setBonziSummons((n) => n + 1);
+        setBonziHere(true);
+      },
+    },
+    { label: 'Text Document', icon: <XpIcon name="notepad" size={16} />, disabled: true },
+    { label: 'Compressed (zipped) Folder', disabled: true },
+  ];
+
+  const desk = useDesktopIcons({
+    icons: ALL_ICONS,
+    cornerId: RECYCLE_ICON.id,
+    deskW,
+    deskH,
+    screenW: viewport.width,
+    screenH: viewport.height,
+    desktopRef,
+    desktopActive: activeId === null,
+    keyboardBlocked: startOpen,
+    onActivateDesktop: () => setActiveId(null),
+    onOpen: (ids) => ids.forEach((id) => ICON_BY_ID.get(id)?.open(actions)),
+    setDragging,
+    newMenu,
+    // Start fetching Bonzi's sprites as soon as the menu he hides in opens.
+    onDesktopMenu: preloadBonzi,
+  });
+
   const handleTaskbarClick = (id: string) => {
     const win = windows.find((w) => w.id === id);
     if (!win) return;
@@ -230,23 +269,6 @@ export function XpDesktop({ onSwitchToTerminal }: { onSwitchToTerminal: () => vo
     }
   };
 
-  const renderDesktopIcon = (icon: DesktopIconDef, corner = false) => (
-    <button
-      key={icon.id}
-      type="button"
-      className={`xp-desk-icon${corner ? ' xp-desk-icon--corner' : ''}${selectedIcon === icon.id ? ' is-selected' : ''}`}
-      {...activation(
-        () => setSelectedIcon(icon.id),
-        () => icon.open(actions),
-      )}
-    >
-      <span className="xp-desk-icon__img">
-        <XpIcon name={icon.icon} size={32} shortcut={icon.shortcut} />
-      </span>
-      <span className="xp-desk-icon__label">{icon.label}</span>
-    </button>
-  );
-
   const taskbarItems = windows.map((w) => {
     const def = windowDef(w.id);
     return { id: w.id, title: def.title, icon: def.icon, active: activeId === w.id && !w.minimized };
@@ -281,30 +303,14 @@ export function XpDesktop({ onSwitchToTerminal }: { onSwitchToTerminal: () => vo
         }}
       >
         <div
+          ref={desktopRef}
           className="xp-desktop"
           style={{ backgroundImage: `url(${WALLPAPER_URL})` }}
-          onPointerDown={(e) => {
-            const target = e.target as HTMLElement;
-            if (!target.closest('.xp-desk-icon')) setSelectedIcon(null);
-            if (target === e.currentTarget || target.classList.contains('xp-desk-icons')) setActiveId(null);
-          }}
-          onContextMenu={(e) => {
-            const target = e.target as HTMLElement;
-            const onEmptyDesktop = target === e.currentTarget || target.classList.contains('xp-desk-icons');
-            if (!onEmptyDesktop || viewport.phone) return;
-            e.preventDefault();
-            setStartOpen(false);
-            setSelectedIcon(null);
-            const screen = e.currentTarget.getBoundingClientRect();
-            setContextMenu({
-              x: (e.clientX - screen.left) / viewport.scale,
-              y: (e.clientY - screen.top) / viewport.scale,
-            });
-            preloadBonzi();
-          }}
+          {...desk.desktopProps}
         >
-          <div className="xp-desk-icons">{DESKTOP_ICONS.map((icon) => renderDesktopIcon(icon))}</div>
-          {renderDesktopIcon(RECYCLE_ICON, true)}
+          {desk.icons}
+          {/* Drag-to-select rectangle: above the icons, under the windows. */}
+          {desk.marquee}
 
           {windows.map((w) => {
             const def = windowDef(w.id);
@@ -332,6 +338,9 @@ export function XpDesktop({ onSwitchToTerminal }: { onSwitchToTerminal: () => vo
               </XpWindow>
             );
           })}
+
+          {/* Icons being dragged and the right-click menus, above the windows. */}
+          {desk.overlay}
         </div>
 
         {bonziHere && !viewport.phone && (
@@ -341,20 +350,6 @@ export function XpDesktop({ onSwitchToTerminal }: { onSwitchToTerminal: () => vo
             scale={viewport.scale}
             summons={bonziSummons}
             onGone={() => setBonziHere(false)}
-          />
-        )}
-
-        {contextMenu && (
-          <DesktopContextMenu
-            x={contextMenu.x}
-            y={contextMenu.y}
-            deskWidth={deskW}
-            deskHeight={deskH}
-            onClose={closeContextMenu}
-            onSummonBonzi={() => {
-              setBonziSummons((n) => n + 1);
-              setBonziHere(true);
-            }}
           />
         )}
 
