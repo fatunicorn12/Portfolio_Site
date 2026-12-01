@@ -13,7 +13,7 @@ import { access, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { actionSeconds, parseSpeech } from '../src/components/bonzi/speechSegments.mjs';
+import { SENTENCE_GAP_SECONDS, actionSeconds, parseSpeech } from '../src/components/bonzi/speechSegments.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SPEECH_FILE = path.join(ROOT, 'src/components/bonzi/speech.txt');
@@ -183,22 +183,27 @@ async function main() {
   const segments = [];
   const actions = [];
   let cursor = 0;
-  for (const clip of clips) {
+  const silence = (seconds) => {
+    const bytes = Math.round(seconds * format.sampleRate) * format.blockAlign;
+    pcmParts.push(Buffer.alloc(bytes));
+    cursor += bytes / bytesPerSecond;
+  };
+  clips.forEach((clip, i) => {
     const start = cursor;
     if (clip.action) {
       // Silence while Bonzi performs the cue.
       const seconds = actionSeconds(clip.action);
-      const bytes = Math.round(seconds * format.sampleRate) * format.blockAlign;
-      pcmParts.push(Buffer.alloc(bytes));
-      cursor += bytes / bytesPerSecond;
+      silence(seconds);
       actions.push({ name: clip.action, start: round(start), end: round(cursor) });
       console.log(`  [cue] ${clip.action} (${seconds}s pause)`);
     } else {
       pcmParts.push(clip.pcm);
       cursor += clip.pcm.length / bytesPerSecond;
       segments.push({ text: clip.text, start: round(start), end: round(cursor) });
+      // A beat between sentences (cues already bring their own pause).
+      if (clips[i + 1]?.text) silence(SENTENCE_GAP_SECONDS);
     }
-  }
+  });
 
   await mkdir(OUT_DIR, { recursive: true });
   const wavPath = path.join(OUT_DIR, 'speech.wav');
