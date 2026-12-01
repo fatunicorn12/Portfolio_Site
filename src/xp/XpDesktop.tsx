@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './xp.css';
 import { projects } from '../data/projects';
-import { useIconActivation } from './chrome';
 import {
   GITHUB_URL,
   LINKEDIN_URL,
@@ -10,7 +9,8 @@ import {
   type DesktopActions,
 } from './config';
 import { BonziBuddy } from '../components/bonzi/BonziBuddy';
-import { XpIcon, type IconName } from './icons';
+import { useDesktopIcons } from './desktop/useDesktopIcons';
+import { type IconName } from './icons';
 import { StartMenu } from './StartMenu';
 import { Taskbar } from './Taskbar';
 import { useScreenScale } from './useScreenScale';
@@ -77,6 +77,10 @@ const DESKTOP_ICONS: DesktopIconDef[] = [
 
 const RECYCLE_ICON: DesktopIconDef = { id: 'recycle', label: 'Recycle Bin', icon: 'recycle', open: (a) => a.open('recycle') };
 
+/** Every desktop icon in default order; the Recycle Bin sits in the bottom-right corner. */
+const ALL_ICONS = [...DESKTOP_ICONS, RECYCLE_ICON];
+const ICON_BY_ID = new Map(ALL_ICONS.map((icon) => [icon.id, icon]));
+
 /** Initial placement: centered if it is the first window, else cascaded. */
 function placeWindow(def: WindowDef, count: number, deskW: number, deskH: number): Rect {
   const w = Math.min(def.width, deskW);
@@ -109,10 +113,9 @@ export function XpDesktop({ onSwitchToTerminal }: { onSwitchToTerminal: () => vo
   }, []);
 
   const [activeId, setActiveId] = useState<string | null>('welcome');
-  const [selectedIcon, setSelectedIcon] = useState<string | null>(null);
   const [startOpen, setStartOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const activation = useIconActivation();
+  const desktopRef = useRef<HTMLDivElement>(null);
 
   // Lock page scrolling while the desktop is shown.
   useEffect(() => {
@@ -189,6 +192,21 @@ export function XpDesktop({ onSwitchToTerminal }: { onSwitchToTerminal: () => vo
     [openWindow, closeWindow, onSwitchToTerminal],
   );
 
+  const desk = useDesktopIcons({
+    icons: ALL_ICONS,
+    cornerId: RECYCLE_ICON.id,
+    deskW,
+    deskH,
+    screenW: viewport.width,
+    screenH: viewport.height,
+    desktopRef,
+    desktopActive: activeId === null,
+    keyboardBlocked: startOpen,
+    onActivateDesktop: () => setActiveId(null),
+    onOpen: (ids) => ids.forEach((id) => ICON_BY_ID.get(id)?.open(actions)),
+    setDragging,
+  });
+
   const handleTaskbarClick = (id: string) => {
     const win = windows.find((w) => w.id === id);
     if (!win) return;
@@ -224,23 +242,6 @@ export function XpDesktop({ onSwitchToTerminal }: { onSwitchToTerminal: () => vo
     }
   };
 
-  const renderDesktopIcon = (icon: DesktopIconDef, corner = false) => (
-    <button
-      key={icon.id}
-      type="button"
-      className={`xp-desk-icon${corner ? ' xp-desk-icon--corner' : ''}${selectedIcon === icon.id ? ' is-selected' : ''}`}
-      {...activation(
-        () => setSelectedIcon(icon.id),
-        () => icon.open(actions),
-      )}
-    >
-      <span className="xp-desk-icon__img">
-        <XpIcon name={icon.icon} size={32} shortcut={icon.shortcut} />
-      </span>
-      <span className="xp-desk-icon__label">{icon.label}</span>
-    </button>
-  );
-
   const taskbarItems = windows.map((w) => {
     const def = windowDef(w.id);
     return { id: w.id, title: def.title, icon: def.icon, active: activeId === w.id && !w.minimized };
@@ -275,16 +276,14 @@ export function XpDesktop({ onSwitchToTerminal }: { onSwitchToTerminal: () => vo
         }}
       >
         <div
+          ref={desktopRef}
           className="xp-desktop"
           style={{ backgroundImage: `url(${WALLPAPER_URL})` }}
-          onPointerDown={(e) => {
-            const target = e.target as HTMLElement;
-            if (!target.closest('.xp-desk-icon')) setSelectedIcon(null);
-            if (target === e.currentTarget || target.classList.contains('xp-desk-icons')) setActiveId(null);
-          }}
+          {...desk.desktopProps}
         >
-          <div className="xp-desk-icons">{DESKTOP_ICONS.map((icon) => renderDesktopIcon(icon))}</div>
-          {renderDesktopIcon(RECYCLE_ICON, true)}
+          {desk.icons}
+          {/* Drag-to-select rectangle: above the icons, under the windows. */}
+          {desk.marquee}
 
           {windows.map((w) => {
             const def = windowDef(w.id);
@@ -312,6 +311,9 @@ export function XpDesktop({ onSwitchToTerminal }: { onSwitchToTerminal: () => vo
               </XpWindow>
             );
           })}
+
+          {/* Icons being dragged and the right-click menus, above the windows. */}
+          {desk.overlay}
         </div>
 
         {/* BonziBUDDY roams the desktop (mouse-driven screens only, not phones). */}
