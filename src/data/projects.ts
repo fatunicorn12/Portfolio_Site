@@ -2,6 +2,14 @@ import type { Project } from '../components/ProjectCard';
 
 export const projects: Project[] = [
   {
+    title: "Scribble Parkour",
+    description: "A first-person parkour game drawn in pen: the hands, bodies and world are scribbles that boil like a sketch, and thrown ink turns surfaces solid. Wall runs, ledge grabs, dashes, gliding and grappling across nine notebook levels. Plays in a desktop browser.",
+    technologies: ["Unity", "C#", "URP", "WebGL", "Jobs"],
+    liveUrl: "/scribble-parkour/",
+    liveLabel: "Play",
+    status: "In Progress"
+  },
+  {
     title: "Junk Drawer Slugfest",
     description: "A browser card game for 2–6 players, online with friends or offline against bots. A pure TypeScript rules engine is shared by client and server, and each room runs on its own Cloudflare Durable Object over WebSockets.",
     technologies: ["TypeScript", "React", "Vite", "Tailwind CSS", "Cloudflare Workers", "Durable Objects", "Playwright"],
