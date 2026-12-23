@@ -1691,6 +1691,15 @@ html.xp-mode body {
 
 /* ---------------------------------------------------------------- Scrollbars */
 
+/* The terminal theme (index.css) sets thin green scrollbars on every
+   element. Chrome and Safari ignore ::-webkit-scrollbar styling wherever
+   scrollbar-width or scrollbar-color is set, so undo that inside XP. */
+.xp-screen,
+.xp-screen * {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+
 .xp-screen ::-webkit-scrollbar {
   width: 17px;
   height: 17px;
