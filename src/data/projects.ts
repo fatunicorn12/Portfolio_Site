@@ -35,7 +35,6 @@ export const projects: Project[] = [
     title: "DNC-Defender",
     description: "A FastAPI service that scores incoming calls for scam risk with Twilio carrier lookups and IPQualityScore, plays automatic Do Not Call responses, and logs TCPA violations. Hardened with API-key auth, rate limiting, and circuit breakers.",
     technologies: ["Python", "FastAPI", "SQLAlchemy", "Alembic", "Twilio", "Docker", "pytest"],
-    githubUrl: "https://github.com/fatunicorn12/DNC-Defender",
     status: "Completed"
   },
   {
